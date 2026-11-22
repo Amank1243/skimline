@@ -28,6 +28,29 @@ window.addEventListener('load', async () => {
                 document.getElementById('user-button')
             );
 
+
+            // Synchronize the authenticated user with MongoDB
+            try {
+                const token = await Clerk.session.getToken();
+
+                const response = await fetch('/api/users/sync', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`User sync failed: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                console.log('MongoDB user:', data.user);
+
+            } catch (error) {
+                console.error('Failed to sync user:', error);
+            }
         } else {
             signedOut.hidden = false;
 
