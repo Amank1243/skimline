@@ -21,6 +21,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Example request from the weatherAPI documentation
 // JSON: http://api.weatherapi.com/v1/current.json?key=<YOUR_API_KEY>&q=London
 
+// -------------------- //
+// WEATHER API ROUTES //
+// ------------------ //
+
+// Route the get the current weather of a city you query
 app.get('/api/weather', async (req, res) => {
     const city = req.query.city;
 
@@ -69,6 +74,61 @@ app.get('/api/beaches', async (req, res) => {
         });
     }
 });
+// --------------------------- //
+// NOAA Tides and Currents API //
+// --------------------------  //
+
+ // Retrieves high and low tide predictions for a NOAA station.
+app.get('/api/tides', async (req, res) => {
+    const station = req.query.station;
+
+    // Make sure a station ID was provided
+    if (!station) {
+        return res.status(400).json({
+            error: 'Station ID is required'
+        });
+    }
+
+    try {
+        const response = await axios.get(
+            'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter',
+            {
+                params: {
+                    date: 'today',
+                    station: station,
+                    product: 'predictions',
+                    datum: 'MLLW',
+                    time_zone: 'gmt',
+                    units: 'metric',
+                    interval: 'hilo',
+                    format: 'json',
+                    application: 'Skimline'
+                },
+                timeout: 10000
+            }
+        );
+
+        // NOAA can also return an error inside a JSON response
+        if (response.data.error) {
+            return res.status(400).json({
+                error: response.data.error.message
+            });
+        }
+
+        res.json({
+            station: station,
+            predictions: response.data.predictions
+        });
+
+    } catch (error) {
+        console.error('NOAA API error:', error.message);
+
+        res.status(502).json({
+            error: 'Failed to retrieve tide predictions'
+        });
+    }
+});
+
 
 // connecting to mongoose
 mongoose.connect(process.env.MONGODB_URI)
