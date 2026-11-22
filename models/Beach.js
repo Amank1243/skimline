@@ -23,8 +23,21 @@ const beachSchema = new mongoose.Schema({
     slope: {
         type: Number,
         default: null
+    },
+
+    // NOAA tide station associated with the beach
+    noaaStation: {
+        type: String,
+        default: null,
+        match: /^\d{7}$/
+    },
+
+     // General description of the beach
+    description: {
+        type: String,
+        default: ''
     }
-});
+    }, { timestamps: true});
 
 // Beach Model
 const Beach = mongoose.model('Beach', beachSchema);

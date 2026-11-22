@@ -74,6 +74,52 @@ app.get('/api/beaches', async (req, res) => {
         });
     }
 });
+
+
+// Create a new beach in MongoDB
+//protect with admin authentication later.
+app.post('/api/beaches', async (req, res) => {
+    try {
+        const {
+            name,
+            city,
+            state,
+            noaaStation,
+            slope,
+            description
+        } = req.body;
+
+        const newBeach = new Beach({
+            name,
+            city,
+            state,
+            noaaStation,
+            slope,
+            description
+        });
+
+        const savedBeach = await newBeach.save();
+
+        res.status(201).json({
+            message: 'Beach created successfully',
+            beach: savedBeach
+        });
+
+    } catch (error) {
+        console.error('Error creating beach:', error.message);
+
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                error: error.message
+            });
+        }
+
+        res.status(500).json({
+            error: 'Failed to create beach'
+        });
+    }
+});
+
 // --------------------------- //
 // NOAA Tides and Currents API //
 // --------------------------  //
@@ -81,6 +127,14 @@ app.get('/api/beaches', async (req, res) => {
  // Retrieves high and low tide predictions for a NOAA station.
 app.get('/api/tides', async (req, res) => {
     const station = req.query.station;
+
+    const interval = req.query.interval || 'hilo';
+
+    if (!['hilo', 'h'].includes(interval)) {
+        return res.status(400).json({
+            error: 'Invalid interval. Use hilo or h.'
+        });
+    }
 
     // Make sure a station ID was provided
     if (!station) {
@@ -100,7 +154,7 @@ app.get('/api/tides', async (req, res) => {
                     datum: 'MLLW',
                     time_zone: 'gmt',
                     units: 'metric',
-                    interval: 'hilo',
+                    interval: req.query.interval || 'hilo', // hilo: Returns only high and low tide predictions. h: Returns hourly tide predictions.
                     format: 'json',
                     application: 'Skimline'
                 },
