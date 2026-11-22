@@ -195,6 +195,46 @@ app.put('/api/beaches/:id', async (req, res) => {
     }
 });
 
+
+ // DELETE a beach from MongoDB using its ID
+// add clerk and admin stuff later
+app.delete('/api/beaches/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Check if the MongoDB ID is valid
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                error: 'Invalid beach ID'
+            });
+        }
+
+        // Find and delete the beach
+        const deletedBeach = await Beach.findByIdAndDelete(id);
+
+        // Check if the beach exists
+        if (!deletedBeach) {
+            return res.status(404).json({
+                error: 'Beach not found'
+            });
+        }
+
+        // Return success response
+        res.status(200).json({
+            message: 'Beach deleted successfully',
+            beach: deletedBeach
+        });
+
+    } catch (error) {
+        console.error('Error deleting beach:', error.message);
+
+        res.status(500).json({
+            error: 'Failed to delete beach'
+        });
+    }
+});
+
+
 // --------------------------- //
 // NOAA Tides and Currents API //
 // --------------------------  //
