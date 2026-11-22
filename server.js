@@ -120,6 +120,81 @@ app.post('/api/beaches', async (req, res) => {
     }
 });
 
+
+// UPDATE a beach using its MongoDB ID
+// Will add Clerk authentication and admin authorization
+app.put('/api/beaches/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Check if the MongoDB ID is valid
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                error: 'Invalid beach ID'
+            });
+        }
+
+        // Define fields that can be updated
+        const allowedFields = [
+            'name',
+            'city',
+            'state',
+            'noaaStation',
+            'slope',
+            'description'
+        ];
+
+        const updates = {};
+
+        for (const field of allowedFields) {
+            if (Object.hasOwn(req.body, field)) {
+                updates[field] = req.body[field];
+            }
+        }
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                error: 'No valid fields provided for update'
+            });
+        }
+
+        // Update the beach document in MongoDB
+        const updatedBeach = await Beach.findByIdAndUpdate(
+            id,
+            { $set: updates },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!updatedBeach) {
+            return res.status(404).json({
+                error: 'Beach not found'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Beach updated successfully',
+            beach: updatedBeach
+        });
+
+    } catch (error) {
+        console.error('Error updating beach:', error.message);
+
+        if (error.name === 'ValidationError' ||
+            error.name === 'CastError') {
+            return res.status(400).json({
+                error: error.message
+            });
+        }
+
+        res.status(500).json({
+            error: 'Failed to update beach'
+        });
+    }
+});
+
 // --------------------------- //
 // NOAA Tides and Currents API //
 // --------------------------  //
