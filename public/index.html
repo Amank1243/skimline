@@ -9,15 +9,32 @@
     <h1>Web Backend Project: Skimline</h1>
     <h4>Made using Nodejs, Express, Mongoose, and Svelte(later on hopefully)</h4>
 
-    <!-- Search Bar -->
-        <div class="search">
-            <label for="genre">Filter by Name of Beach:</label>
-            <input type="text" id="searchInput" placeholder="Aliso Beach">
-        </div>
+    <h2>Account</h2>
 
-        <div>
-            <button id="searchButton">Search</button>
-        </div>
+    <div id="auth-loading">Loading authentication</div>
+
+    <div id="signed-out" hidden>
+        <div id="sign-in"></div>
+    </div>
+
+    <div id="signed-in" hidden>
+        <p id="welcome-message"></p>
+        <div id="user-button"></div>
+    </div>
+    <script
+        defer
+        crossorigin="anonymous"
+        src="https://helping-lioness-2056.clerk.accounts.dev/npm/@clerk/ui@1/dist/ui.browser.js">
+    </script>
+
+    <script
+        defer
+        crossorigin="anonymous"
+        data-clerk-publishable-key="pk_test_aGVscGluZy1saW9uZXNzLTIwNTYuY2xlcmsuYWNjb3VudHMuZGV2JA"
+        src="https://helping-lioness-2056.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js">
+    </script>
+
+    <script src="auth.js" defer></script>
     <script src="script.js"></script>
 </body>
 </html>
