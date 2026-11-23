@@ -10,7 +10,7 @@ const Beach = require('./models/Beach');
 const User = require('./models/User');
 
 // Functions for admin/user verification
-const { requireUser, requireAdmin } = require('./auth');
+const { requireUser, requireAdmin } = require('./middleware/auth');
 
 require('dotenv').config(); // Load variables from .env.
 
