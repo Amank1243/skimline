@@ -9,6 +9,9 @@ const { clerkMiddleware, requireAuth, getAuth, clerkClient } = require('@clerk/e
 const Beach = require('./models/Beach');
 const User = require('./models/User');
 
+// Functions for admin/user verification
+const { requireUser, requireAdmin } = require('./auth');
+
 require('dotenv').config(); // Load variables from .env.
 
 // Create an express application
@@ -84,7 +87,7 @@ app.get('/api/beaches', async (req, res) => {
 
 // Create a new beach in MongoDB
 //protect with admin authentication later.
-app.post('/api/beaches', async (req, res) => {
+app.post('/api/beaches', requireUser, requireAdmin, async (req, res) => {
     try {
         const {
             name,
@@ -129,7 +132,7 @@ app.post('/api/beaches', async (req, res) => {
 
 // UPDATE a beach using its MongoDB ID
 // Will add Clerk authentication and admin authorization
-app.put('/api/beaches/:id', async (req, res) => {
+app.put('/api/beaches/:id', requireUser, requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -204,7 +207,7 @@ app.put('/api/beaches/:id', async (req, res) => {
 
  // DELETE a beach from MongoDB using its ID
 // add clerk and admin stuff later
-app.delete('/api/beaches/:id', async (req, res) => {
+app.delete('/api/beaches/:id', requireUser, requireAdmin,  async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -304,67 +307,35 @@ app.get('/api/tides', async (req, res) => {
     }
 });
 
+// ---------------------- //
 // ROUTES FOR USERS
+// ---------------------- //
 
-// Retrieve or create the authenticated user's MongoDB profile
-app.post('/api/users/sync', async (req, res) => {
+// GET the authenticated user's MongoDB profile
+app.get('/api/users/me', requireUser, async (req, res) => {
     try {
-        const { userId } = getAuth(req);
+        const user = await User.findOne({
+            clerkId: req.clerkUserId
+        });
 
-        // Only authenticated Clerk users can synchronize profiles
-        if (!userId) {
-            return res.status(401).json({
-                error: 'Authentication required'
+        if (!user) {
+            return res.status(404).json({
+                error: 'User profile not found'
             });
         }
-
-        // Retrieve the verified user's information from Clerk
-        const clerkUser = await clerkClient.users.getUser(userId);
-
-        const primaryEmail = clerkUser.emailAddresses.find(
-            email => email.id === clerkUser.primaryEmailAddressId
-        );
-
-        if (!primaryEmail) {
-            return res.status(400).json({
-                error: 'No primary email address found'
-            });
-        }
-
-        // Create or retrieve the user's MongoDB document
-        const user = await User.findOneAndUpdate(
-            { clerkId: userId },
-            {
-                $set: {
-                    email: primaryEmail.emailAddress
-                },
-                $setOnInsert: {
-                    clerkId: userId,
-                    role: 'user'
-                }
-            },
-            {
-                upsert: true,
-                new: true,
-                runValidators: true
-            }
-        );
 
         res.status(200).json({
-            message: 'User synchronized successfully',
             user
         });
 
     } catch (error) {
-        console.error('User synchronization error:', error.message);
+        console.error('Error retrieving user profile:', error.message);
 
         res.status(500).json({
-            error: 'Failed to synchronize user'
+            error: 'Failed to retrieve user profile'
         });
     }
 });
-
-
 
 // connecting to mongoose
 mongoose.connect(process.env.MONGODB_URI)
