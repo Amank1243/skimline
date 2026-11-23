@@ -86,7 +86,6 @@ app.get('/api/beaches', async (req, res) => {
 
 
 // Create a new beach in MongoDB
-//protect with admin authentication later.
 app.post('/api/beaches', requireUser, requireAdmin, async (req, res) => {
     try {
         const {
@@ -131,7 +130,6 @@ app.post('/api/beaches', requireUser, requireAdmin, async (req, res) => {
 
 
 // UPDATE a beach using its MongoDB ID
-// Will add Clerk authentication and admin authorization
 app.put('/api/beaches/:id', requireUser, requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
@@ -206,7 +204,6 @@ app.put('/api/beaches/:id', requireUser, requireAdmin, async (req, res) => {
 
 
  // DELETE a beach from MongoDB using its ID
-// add clerk and admin stuff later
 app.delete('/api/beaches/:id', requireUser, requireAdmin,  async (req, res) => {
     try {
         const { id } = req.params;
