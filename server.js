@@ -1,8 +1,13 @@
+// Dependencies
 const express = require('express'); //    docs: https://expressjs.com/
 const mongoose = require('mongoose'); // docs: https://mongoosejs.com/docs/
 const path = require('path'); // docs: https://nodejs.org/api/path.html
 const axios = require('axios'); // For API requests     docs: https://axios.rest/pages/getting-started/first-steps
+const { clerkMiddleware, requireAuth, getAuth, clerkClient } = require('@clerk/express');
+
+// Database Models
 const Beach = require('./models/Beach');
+const User = require('./models/User');
 
 require('dotenv').config(); // Load variables from .env.
 
@@ -12,6 +17,7 @@ const port = 3000;
 
 // Middleware
 app.use(express.json());
+app.use(clerkMiddleware());
 
 // Serve static files from public folder
 app.use(express.static(path.join(__dirname, 'public')));
@@ -297,6 +303,67 @@ app.get('/api/tides', async (req, res) => {
         });
     }
 });
+
+// ROUTES FOR USERS
+
+// Retrieve or create the authenticated user's MongoDB profile
+app.post('/api/users/sync', async (req, res) => {
+    try {
+        const { userId } = getAuth(req);
+
+        // Only authenticated Clerk users can synchronize profiles
+        if (!userId) {
+            return res.status(401).json({
+                error: 'Authentication required'
+            });
+        }
+
+        // Retrieve the verified user's information from Clerk
+        const clerkUser = await clerkClient.users.getUser(userId);
+
+        const primaryEmail = clerkUser.emailAddresses.find(
+            email => email.id === clerkUser.primaryEmailAddressId
+        );
+
+        if (!primaryEmail) {
+            return res.status(400).json({
+                error: 'No primary email address found'
+            });
+        }
+
+        // Create or retrieve the user's MongoDB document
+        const user = await User.findOneAndUpdate(
+            { clerkId: userId },
+            {
+                $set: {
+                    email: primaryEmail.emailAddress
+                },
+                $setOnInsert: {
+                    clerkId: userId,
+                    role: 'user'
+                }
+            },
+            {
+                upsert: true,
+                new: true,
+                runValidators: true
+            }
+        );
+
+        res.status(200).json({
+            message: 'User synchronized successfully',
+            user
+        });
+
+    } catch (error) {
+        console.error('User synchronization error:', error.message);
+
+        res.status(500).json({
+            error: 'Failed to synchronize user'
+        });
+    }
+});
+
 
 
 // connecting to mongoose
