@@ -131,7 +131,7 @@ The database starts empty. Add beaches through the admin panel. A beach needs `l
 
 - **App:** Render web service. Build command `npm install`, start command `npm start`, with the environment variables above set in Render.
 - **Database:** MongoDB Atlas (free tier).
-- **URL:** _DEPLOYMENT URL HERE_
+- **URL:** https://skimline.onrender.com/
 
 Every push to `main` redeploys automatically.
 
