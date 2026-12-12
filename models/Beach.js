@@ -46,17 +46,10 @@ const beachSchema = new mongoose.Schema({
             type: Number,
             default: null
         },
+        // min <= max is checked in controllers/beachController.js
         max: {
             type: Number,
-            default: null,
-            validate: {
-                validator: function (max) {
-                    // On updates, "this" is not the document, so only check when we can
-                    const min = this.idealTide ? this.idealTide.min : null;
-                    return max == null || min == null || min <= max;
-                },
-                message: 'idealTide.max must be greater than or equal to idealTide.min'
-            }
+            default: null
         }
     },
 
