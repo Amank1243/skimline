@@ -39,18 +39,13 @@ const beachSchema = new mongoose.Schema({
         match: /^\d{7}$/
     },
 
-    // The tide range (in meters, NOAA MLLW datum) where this beach is best for skimming.
+    // The part of the tide where this beach is best for skimming.
     // Every beach is different, so admins set this using local knowledge.
+    // Labels are relative to each day's tide range (see services/skimScoreService.js).
     idealTide: {
-        min: {
-            type: Number,
-            default: null
-        },
-        // min <= max is checked in controllers/beachController.js
-        max: {
-            type: Number,
-            default: null
-        }
+        type: String,
+        enum: ['low', 'low-mid', 'mid', 'mid-high', 'high'],
+        default: null
     },
 
     // General description of the beach

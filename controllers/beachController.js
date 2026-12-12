@@ -27,26 +27,6 @@ const pickAllowedFields = (body) => {
     return fields;
 };
 
-// Make sure idealTide is { min, max } with min <= max.
-// Returns an error message, or null if it is fine.
-const checkIdealTide = (idealTide) => {
-    if (idealTide === undefined || idealTide === null) {
-        return null;
-    }
-
-    const { min, max } = idealTide;
-
-    if (typeof min !== 'number' || typeof max !== 'number') {
-        return 'idealTide must have numeric min and max values (meters, MLLW)';
-    }
-
-    if (min > max) {
-        return 'idealTide.min must be less than or equal to idealTide.max';
-    }
-
-    return null;
-};
-
 // GET /api/beaches
 // Retrieve all beaches from MongoDB
 const getBeaches = async (req, res) => {
@@ -68,14 +48,7 @@ const getBeaches = async (req, res) => {
 // Create a new beach in MongoDB
 const createBeach = async (req, res) => {
     try {
-        const fields = pickAllowedFields(req.body || {});
-
-        const tideError = checkIdealTide(fields.idealTide);
-        if (tideError) {
-            return res.status(400).json({ error: tideError });
-        }
-
-        const newBeach = new Beach(fields);
+        const newBeach = new Beach(pickAllowedFields(req.body || {}));
 
         const savedBeach = await newBeach.save();
 
@@ -118,11 +91,6 @@ const updateBeach = async (req, res) => {
             return res.status(400).json({
                 error: 'No valid fields provided for update'
             });
-        }
-
-        const tideError = checkIdealTide(updates.idealTide);
-        if (tideError) {
-            return res.status(400).json({ error: tideError });
         }
 
         // Update the beach document in MongoDB

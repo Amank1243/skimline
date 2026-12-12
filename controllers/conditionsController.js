@@ -25,7 +25,7 @@ const getConditions = async (req, res) => {
         const missing = [];
         if (beach.lat == null || beach.lon == null) missing.push('lat/lon');
         if (!beach.noaaStation) missing.push('noaaStation');
-        if (beach.idealTide?.min == null || beach.idealTide?.max == null) missing.push('idealTide');
+        if (!beach.idealTide) missing.push('idealTide');
 
         if (missing.length > 0) {
             return res.status(400).json({

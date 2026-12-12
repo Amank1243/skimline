@@ -8,8 +8,18 @@ const WEIGHTS = {
     weather: 0.1  // Sunny and dry is best
 };
 
-// How far outside the ideal tide range (meters) before the tide score hits 0
-const TIDE_TOLERANCE_M = 0.5;
+// Each ideal tide label is a slice of the day's tide range, from 0 (lowest tide) to 1 (highest).
+// The range is split into thirds: low, mid, high.
+const TIDE_LABELS = {
+    'low':      { from: 0,     to: 1 / 3 },
+    'low-mid':  { from: 0,     to: 2 / 3 },
+    'mid':      { from: 1 / 3, to: 2 / 3 },
+    'mid-high': { from: 1 / 3, to: 1 },
+    'high':     { from: 2 / 3, to: 1 }
+};
+
+// How far outside the ideal slice (as a fraction of the day's range) before the tide score hits 0
+const TIDE_TOLERANCE = 1 / 6;
 
 // Ideal shorebreak height in feet, and where the score hits 0 on either side
 const WAVE_HEIGHT = { zeroBelow: 0.5, idealMin: 2, idealMax: 5, zeroAbove: 8 };
@@ -29,16 +39,19 @@ const clamp01 = (value) => Math.min(1, Math.max(0, value));
 // 1 when value <= full, 0 when value >= zero, and a straight line in between
 const rampDown = (value, full, zero) => clamp01((zero - value) / (zero - full));
 
-const scoreTide = (tideM, idealTide) => {
-    if (tideM >= idealTide.min && tideM <= idealTide.max) {
+// tideLevel: where the tide is in today's range, 0 = lowest, 1 = highest
+const scoreTide = (tideLevel, idealTide) => {
+    const { from, to } = TIDE_LABELS[idealTide];
+
+    if (tideLevel >= from && tideLevel <= to) {
         return 1;
     }
 
-    const distance = tideM < idealTide.min
-        ? idealTide.min - tideM
-        : tideM - idealTide.max;
+    const distance = tideLevel < from
+        ? from - tideLevel
+        : tideLevel - to;
 
-    return clamp01(1 - distance / TIDE_TOLERANCE_M);
+    return clamp01(1 - distance / TIDE_TOLERANCE);
 };
 
 const scoreWaveHeight = (heightFt) => {
@@ -73,8 +86,14 @@ const round = (value, decimals) => Number(value.toFixed(decimals));
 // tides:   { '2026-12-12 07:00': 0.84 }                         (NOAA)
 // waves:   { '2026-12-12 07:00': { waveHeightFt, wavePeriodS } } (Open-Meteo)
 // weather: { '2026-12-12 07:00': { windMph, cloudPercent, ... } } (WeatherAPI)
+// idealTide: one of the TIDE_LABELS, e.g. 'low-mid'
 const scoreHours = (tides, waves, weather, idealTide) => {
     const hours = [];
+
+    // Today's lowest and highest tide, so each hour's tide can be placed between them
+    const tideHeights = Object.values(tides);
+    const lowestTide = Math.min(...tideHeights);
+    const tideRange = Math.max(...tideHeights) - lowestTide;
 
     for (const time of Object.keys(weather).sort()) {
         // Only score hours where all three APIs returned data
@@ -83,11 +102,12 @@ const scoreHours = (tides, waves, weather, idealTide) => {
         }
 
         const tideM = tides[time];
+        const tideLevel = tideRange > 0 ? (tideM - lowestTide) / tideRange : 0.5;
         const { waveHeightFt, wavePeriodS } = waves[time];
         const { windMph, cloudPercent, chanceOfRain, isDaylight, condition } = weather[time];
 
         const breakdown = {
-            tide: scoreTide(tideM, idealTide),
+            tide: scoreTide(tideLevel, idealTide),
             waves: scoreWaves(waveHeightFt, wavePeriodS),
             wind: scoreWind(windMph),
             weather: scoreWeather(cloudPercent, chanceOfRain)
@@ -105,6 +125,7 @@ const scoreHours = (tides, waves, weather, idealTide) => {
             score: round(score, 1),
             isDaylight,
             tideM: round(tideM, 2),
+            tideLevel: round(tideLevel, 2), // 0 = today's low, 1 = today's high
             waveHeightFt: round(waveHeightFt, 1),
             wavePeriodS: round(wavePeriodS, 1),
             windMph,
