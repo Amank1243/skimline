@@ -7,6 +7,7 @@ const path = require('path'); // docs: https://nodejs.org/api/path.html
 const { clerkMiddleware } = require('@clerk/express');
 
 const connectDB = require('./config/db');
+const { initSocket } = require('./config/socket');
 
 // Routers
 const weatherRoutes = require('./routes/weatherRoutes');
@@ -38,9 +39,12 @@ app.use('/api/reports', reportRoutes);
 // Connect to MongoDB, then start the server
 connectDB()
     .then(() => {
-        app.listen(port, () => {
+        const server = app.listen(port, () => {
             console.log(`Server is running at http://localhost:${port}  :p`);
         });
+
+        // Real-time updates run on the same server and port as the API
+        initSocket(server);
     })
     .catch((error) => {
         console.error('MongoDB connection error:', error.message);

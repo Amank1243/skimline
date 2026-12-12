@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Beach = require('../models/Beach');
 const Report = require('../models/Report');
+const { emitToBeach } = require('../config/socket');
 
 // Only show the author's public name, never their email
 const AUTHOR_FIELDS = 'displayName';
@@ -65,6 +66,9 @@ const createReport = async (req, res) => {
 
         await report.populate('user', AUTHOR_FIELDS);
 
+        // Show the new report live to everyone viewing this beach
+        emitToBeach(id, 'report:created', report);
+
         res.status(201).json({
             message: 'Report created successfully',
             report
@@ -118,6 +122,8 @@ const updateReport = async (req, res) => {
         await report.save();
         await report.populate('user', AUTHOR_FIELDS);
 
+        emitToBeach(report.beach.toString(), 'report:updated', report);
+
         res.json({
             message: 'Report updated successfully',
             report
@@ -142,6 +148,8 @@ const deleteReport = async (req, res) => {
         }
 
         await report.deleteOne();
+
+        emitToBeach(report.beach.toString(), 'report:deleted', { id: report._id });
 
         res.json({
             message: 'Report deleted successfully',
