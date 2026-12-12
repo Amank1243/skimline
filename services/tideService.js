@@ -33,4 +33,17 @@ const getTidePredictions = async (station, interval = 'hilo') => {
     return response.data.predictions;
 };
 
-module.exports = { getTidePredictions };
+// Get today's hourly tide heights (meters) for a NOAA station.
+// Returns an object keyed by local hour, e.g. { '2026-12-12 07:00': 0.84 }
+const getHourlyTides = async (station) => {
+    const predictions = await getTidePredictions(station, 'h');
+    const hours = {};
+
+    for (const prediction of predictions) {
+        hours[prediction.t] = Number(prediction.v);
+    }
+
+    return hours;
+};
+
+module.exports = { getTidePredictions, getHourlyTides };

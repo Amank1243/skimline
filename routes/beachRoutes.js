@@ -6,6 +6,7 @@ const {
     updateBeach,
     deleteBeach
 } = require('../controllers/beachController');
+const { getConditions } = require('../controllers/conditionsController');
 
 const router = express.Router();
 
@@ -13,6 +14,7 @@ const router = express.Router();
 
 // Anyone can view beaches
 router.get('/', getBeaches);
+router.get('/:id/conditions', getConditions);
 
 // Only admins can create, update, or delete beaches
 router.post('/', requireUser, requireAdmin, createBeach);
