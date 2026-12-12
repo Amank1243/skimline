@@ -1,5 +1,5 @@
 const express = require('express');
-const { requireUser, requireAdmin } = require('../middleware/auth');
+const { requireUser, loadUser, requireAdmin } = require('../middleware/auth');
 const {
     getBeaches,
     createBeach,
@@ -7,18 +7,23 @@ const {
     deleteBeach
 } = require('../controllers/beachController');
 const { getConditions } = require('../controllers/conditionsController');
+const { getBeachReports, createReport } = require('../controllers/reportController');
 
 const router = express.Router();
 
 // Mounted at /api/beaches
 
-// Anyone can view beaches
+// Anyone can view beaches, their conditions, and their reports
 router.get('/', getBeaches);
 router.get('/:id/conditions', getConditions);
+router.get('/:id/reports', getBeachReports);
+
+// Logged-in users can post session reports
+router.post('/:id/reports', requireUser, loadUser, createReport);
 
 // Only admins can create, update, or delete beaches
-router.post('/', requireUser, requireAdmin, createBeach);
-router.put('/:id', requireUser, requireAdmin, updateBeach);
-router.delete('/:id', requireUser, requireAdmin, deleteBeach);
+router.post('/', requireUser, loadUser, requireAdmin, createBeach);
+router.put('/:id', requireUser, loadUser, requireAdmin, updateBeach);
+router.delete('/:id', requireUser, loadUser, requireAdmin, deleteBeach);
 
 module.exports = router;

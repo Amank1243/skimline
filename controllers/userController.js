@@ -25,7 +25,8 @@ const syncUser = async (req, res) => {
             { clerkId: req.clerkUserId },
             {
                 $set: {
-                    email: primaryEmail.emailAddress
+                    email: primaryEmail.emailAddress,
+                    displayName: clerkUser.username || clerkUser.firstName || 'Skimmer'
                 },
                 $setOnInsert: {
                     clerkId: req.clerkUserId,

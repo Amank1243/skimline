@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Beach = require('../models/Beach');
+const Report = require('../models/Report');
 
 // Fields that can be set when creating or updating a beach
 const allowedFields = [
@@ -181,6 +182,9 @@ const deleteBeach = async (req, res) => {
                 error: 'Beach not found'
             });
         }
+
+        // Remove the beach's session reports too, so none point to a deleted beach
+        await Report.deleteMany({ beach: id });
 
         res.status(200).json({
             message: 'Beach deleted successfully',

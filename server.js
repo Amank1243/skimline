@@ -13,6 +13,7 @@ const weatherRoutes = require('./routes/weatherRoutes');
 const tideRoutes = require('./routes/tideRoutes');
 const beachRoutes = require('./routes/beachRoutes');
 const userRoutes = require('./routes/userRoutes');
+const reportRoutes = require('./routes/reportRoutes');
 
 // Create an express application
 const app = express();
@@ -32,6 +33,7 @@ app.use('/api/weather', weatherRoutes);
 app.use('/api/tides', tideRoutes);
 app.use('/api/beaches', beachRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/reports', reportRoutes);
 
 // Connect to MongoDB, then start the server
 connectDB()

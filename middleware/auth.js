@@ -16,8 +16,9 @@ const requireUser = (req, res, next) => {
     next();
 };
 
-// Verify that the authenticated user is an administrator
-const requireAdmin = async (req, res, next) => {
+// Load the authenticated user's MongoDB profile into req.user.
+// Use after requireUser on any route that needs to know who the user is.
+const loadUser = async (req, res, next) => {
     try {
         const user = await User.findOne({
             clerkId: req.clerkUserId
@@ -29,21 +30,29 @@ const requireAdmin = async (req, res, next) => {
             });
         }
 
-        if (user.role !== 'admin') {
-            return res.status(403).json({
-                error: 'Admin access required'
-            });
-        }
+        req.user = user;
 
         next();
 
     } catch (error) {
-        console.error('Authorization error:', error.message);
+        console.error('Error loading user:', error.message);
 
         res.status(500).json({
-            error: 'Failed to verify user permissions'
+            error: 'Failed to load user profile'
         });
     }
 };
 
-module.exports = { requireUser, requireAdmin };
+// Verify that the authenticated user is an administrator.
+// Use after requireUser and loadUser.
+const requireAdmin = (req, res, next) => {
+    if (req.user.role !== 'admin') {
+        return res.status(403).json({
+            error: 'Admin access required'
+        });
+    }
+
+    next();
+};
+
+module.exports = { requireUser, loadUser, requireAdmin };
