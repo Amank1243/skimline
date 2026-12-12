@@ -20,16 +20,21 @@ window.addEventListener('load', async () => {
         await Clerk.load({
             ui: {
                 ClerkUI: window.__internal_ClerkUICtor
-            }
+            },
+            // After sign-out finishes, Clerk loads this page again (signed out)
+            afterSignOutUrl: '/'
         });
 
-        // Reload the page when the user signs in or out, so everything refreshes
-        const wasSignedIn = Clerk.isSignedIn;
-        Clerk.addListener(({ user }) => {
-            if (Boolean(user) !== wasSignedIn) {
-                window.location.reload();
-            }
-        });
+        // Reload the page after signing in, so everything refreshes.
+        // (Sign-out is NOT handled here: reloading in the middle of signing out
+        // cancels it, so Clerk's afterSignOutUrl above handles that instead.)
+        if (!Clerk.isSignedIn) {
+            Clerk.addListener(({ user }) => {
+                if (user) {
+                    window.location.reload();
+                }
+            });
+        }
 
         if (!Clerk.isSignedIn) {
             signInButton.hidden = false;
