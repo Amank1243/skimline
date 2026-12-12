@@ -1,0 +1,165 @@
+const mongoose = require('mongoose');
+const Beach = require('../models/Beach');
+
+// Fields that can be set when creating or updating a beach
+const allowedFields = [
+    'name',
+    'city',
+    'state',
+    'noaaStation',
+    'slope',
+    'description'
+];
+
+// Copy only the allowed fields from the request body
+const pickAllowedFields = (body) => {
+    const fields = {};
+
+    for (const field of allowedFields) {
+        if (Object.hasOwn(body, field)) {
+            fields[field] = body[field];
+        }
+    }
+
+    return fields;
+};
+
+// GET /api/beaches
+// Retrieve all beaches from MongoDB
+const getBeaches = async (req, res) => {
+    try {
+        const beaches = await Beach.find();
+
+        res.json(beaches);
+
+    } catch (error) {
+        console.error('Error retrieving beaches:', error.message);
+
+        res.status(500).json({
+            error: 'Failed to retrieve beaches'
+        });
+    }
+};
+
+// POST /api/beaches (admin only)
+// Create a new beach in MongoDB
+const createBeach = async (req, res) => {
+    try {
+        const newBeach = new Beach(pickAllowedFields(req.body || {}));
+
+        const savedBeach = await newBeach.save();
+
+        res.status(201).json({
+            message: 'Beach created successfully',
+            beach: savedBeach
+        });
+
+    } catch (error) {
+        console.error('Error creating beach:', error.message);
+
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                error: error.message
+            });
+        }
+
+        res.status(500).json({
+            error: 'Failed to create beach'
+        });
+    }
+};
+
+// PUT /api/beaches/:id (admin only)
+// Update a beach using its MongoDB ID
+const updateBeach = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Check if the MongoDB ID is valid
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                error: 'Invalid beach ID'
+            });
+        }
+
+        const updates = pickAllowedFields(req.body || {});
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                error: 'No valid fields provided for update'
+            });
+        }
+
+        // Update the beach document in MongoDB
+        const updatedBeach = await Beach.findByIdAndUpdate(
+            id,
+            { $set: updates },
+            {
+                returnDocument: 'after', // Return the beach after the update
+                runValidators: true
+            }
+        );
+
+        if (!updatedBeach) {
+            return res.status(404).json({
+                error: 'Beach not found'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Beach updated successfully',
+            beach: updatedBeach
+        });
+
+    } catch (error) {
+        console.error('Error updating beach:', error.message);
+
+        if (error.name === 'ValidationError' ||
+            error.name === 'CastError') {
+            return res.status(400).json({
+                error: error.message
+            });
+        }
+
+        res.status(500).json({
+            error: 'Failed to update beach'
+        });
+    }
+};
+
+// DELETE /api/beaches/:id (admin only)
+// Delete a beach from MongoDB using its ID
+const deleteBeach = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Check if the MongoDB ID is valid
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                error: 'Invalid beach ID'
+            });
+        }
+
+        const deletedBeach = await Beach.findByIdAndDelete(id);
+
+        if (!deletedBeach) {
+            return res.status(404).json({
+                error: 'Beach not found'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Beach deleted successfully',
+            beach: deletedBeach
+        });
+
+    } catch (error) {
+        console.error('Error deleting beach:', error.message);
+
+        res.status(500).json({
+            error: 'Failed to delete beach'
+        });
+    }
+};
+
+module.exports = { getBeaches, createBeach, updateBeach, deleteBeach };
