@@ -3,24 +3,73 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Skimline</title>
+    <style>
+        body { font-family: sans-serif; color: #000; background: #fff; max-width: 900px; margin: 0 auto; padding: 16px; }
+        table { border-collapse: collapse; }
+        th, td { border: 1px solid #000; padding: 4px 8px; text-align: left; }
+        button { color: #000; background: #fff; border: 1px solid #000; cursor: pointer; }
+        .selected { font-weight: bold; }
+    </style>
 </head>
 <body>
-    <h1>Web Backend Project: Skimline</h1>
-    <h4>Made using Nodejs, Express, Mongoose, and Svelte(later on hopefully)</h4>
+    <h1>Skimline</h1>
 
-    <h2>Account</h2>
+    <!-- Account -->
+    <button id="sign-in-button" hidden>Sign in</button>
+    <div id="user-button" hidden></div>
 
-    <div id="auth-loading">Loading authentication</div>
+    <!-- Beach list -->
+    <h2>Beaches</h2>
+    <ul id="beach-list"></ul>
 
-    <div id="signed-out" hidden>
-        <div id="sign-in"></div>
-    </div>
+    <!-- Conditions for the selected beach -->
+    <section id="conditions" hidden>
+        <h2 id="beach-name"></h2>
+        <div id="conditions-body"></div>
+    </section>
 
-    <div id="signed-in" hidden>
-        <p id="welcome-message"></p>
-        <div id="user-button"></div>
-    </div>
+    <!-- Session reports for the selected beach (updates live) -->
+    <section id="reports" hidden>
+        <h2>Session reports</h2>
+
+        <form id="report-form" hidden>
+            Rating (1-10): <input id="report-rating" type="number" min="1" max="10" required>
+            Comment: <input id="report-comment" maxlength="500">
+            <button type="submit">Post report</button>
+        </form>
+        <p id="report-sign-in" hidden>Sign in to post a report.</p>
+
+        <ul id="report-list"></ul>
+    </section>
+
+    <!-- Admin only: add, edit, delete beaches -->
+    <section id="admin" hidden>
+        <h2>Admin: manage beaches</h2>
+
+        <form id="beach-form">
+            <p>Name: <input name="name" required> City: <input name="city" required></p>
+            <p>Lat: <input name="lat" type="number" step="any" required> Lon: <input name="lon" type="number" step="any" required></p>
+            <p>NOAA station: <input name="noaaStation" placeholder="9410580">
+                Ideal tide:
+                <select name="idealTide">
+                    <option value="low">low</option>
+                    <option value="low-mid">low-mid</option>
+                    <option value="mid">mid</option>
+                    <option value="mid-high">mid-high</option>
+                    <option value="high">high</option>
+                </select>
+            </p>
+            <button type="submit" id="beach-submit">Add beach</button>
+            <button type="button" id="beach-cancel" hidden>Cancel edit</button>
+        </form>
+
+        <ul id="admin-beach-list"></ul>
+    </section>
+
+    <!-- Socket.IO client, served by our own server -->
+    <script src="/socket.io/socket.io.js"></script>
+
     <script
         defer
         crossorigin="anonymous"
@@ -34,7 +83,7 @@
         src="https://helping-lioness-2056.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js">
     </script>
 
+    <script src="script.js" defer></script>
     <script src="auth.js" defer></script>
-    <script src="script.js"></script>
 </body>
 </html>

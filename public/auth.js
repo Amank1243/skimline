@@ -1,7 +1,19 @@
+// Handles Clerk login, then tells script.js who the user is.
+// When done it fires a 'skimline:auth' event with:
+//   { signedIn: true/false, user: MongoDB user or null }
+// and sets window.getAuthToken() for API calls that need a login.
+
+window.getAuthToken = async () => null;
+
+const announceAuth = (signedIn, user) => {
+    window.dispatchEvent(new CustomEvent('skimline:auth', {
+        detail: { signedIn, user }
+    }));
+};
+
 window.addEventListener('load', async () => {
-    const loading = document.getElementById('auth-loading');
-    const signedOut = document.getElementById('signed-out');
-    const signedIn = document.getElementById('signed-in');
+    const signInButton = document.getElementById('sign-in-button');
+    const userButton = document.getElementById('user-button');
 
     try {
         // Initialize Clerk
@@ -11,56 +23,48 @@ window.addEventListener('load', async () => {
             }
         });
 
-        loading.hidden = true;
-
-        // Check if the user is logged in
-        if (Clerk.isSignedIn) {
-            signedIn.hidden = false;
-
-            const user = Clerk.user;
-
-            document.getElementById('welcome-message')
-                .textContent = `Welcome, ${user.firstName || 'User'}!`;
-
-            // Displays profile and sign-out controls
-            Clerk.mountUserButton(
-                document.getElementById('user-button')
-            );
-
-
-            // Synchronize the authenticated user with MongoDB
-            try {
-                const token = await Clerk.session.getToken();
-
-                const response = await fetch('/api/users/sync', {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                });
-
-                if (!response.ok) {
-                    throw new Error(`User sync failed: ${response.status}`);
-                }
-
-                const data = await response.json();
-
-                console.log('MongoDB user:', data.user);
-
-            } catch (error) {
-                console.error('Failed to sync user:', error);
+        // Reload the page when the user signs in or out, so everything refreshes
+        const wasSignedIn = Clerk.isSignedIn;
+        Clerk.addListener(({ user }) => {
+            if (Boolean(user) !== wasSignedIn) {
+                window.location.reload();
             }
-        } else {
-            signedOut.hidden = false;
+        });
 
-            // Displays login and sign-up interface
-            Clerk.mountSignIn(
-                document.getElementById('sign-in')
-            );
+        if (!Clerk.isSignedIn) {
+            signInButton.hidden = false;
+            signInButton.addEventListener('click', () => Clerk.openSignIn());
+
+            announceAuth(false, null);
+            return;
         }
 
+        // Displays profile and sign-out controls
+        userButton.hidden = false;
+        Clerk.mountUserButton(userButton);
+
+        window.getAuthToken = () => Clerk.session.getToken();
+
+        // Synchronize the authenticated user with MongoDB
+        const response = await fetch('/api/users/sync', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${await window.getAuthToken()}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`User sync failed: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        announceAuth(true, data.user);
+
     } catch (error) {
-        console.error('Clerk initialization error:', error);
-        loading.textContent = 'Authentication failed to load.';
+        console.error('Authentication error:', error);
+
+        // The rest of the site still works for viewing, just not for posting
+        announceAuth(false, null);
     }
 });
